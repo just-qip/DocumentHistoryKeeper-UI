@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -36,6 +37,7 @@ const VERSION_FILTER_NONE = '__none__';
   standalone: true,
   imports: [RouterLink, DatePipe, JsonPipe, FormsModule],
   templateUrl: './document-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-detail.component.css',
 })
 export class DocumentDetailComponent {

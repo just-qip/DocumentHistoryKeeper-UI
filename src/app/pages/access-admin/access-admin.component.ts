@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProjectApiService } from '../../core/api/project-api.service';
@@ -11,6 +11,7 @@ import { Project, ProjectAccess, ProjectRole } from '../../core/models';
   standalone: true,
   imports: [FormsModule, DatePipe],
   templateUrl: './access-admin.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './access-admin.component.css',
 })
 export class AccessAdminComponent {

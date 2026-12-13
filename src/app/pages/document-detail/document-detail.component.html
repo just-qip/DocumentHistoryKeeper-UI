@@ -1,19 +1,19 @@
 @if (document(); as d) {
-<nav class="crumbs">
-  <a routerLink="/projects">Проекты</a>
-  <span class="sep">/</span>
-  <a [routerLink]="['/projects', d.projectId]">проект</a>
-  <span class="sep">/</span>
-  <span class="crumb-current">{{ d.title }}</span>
-</nav>
-<header class="page-head">
-  <h1>{{ d.title }}</h1>
-  <span class="kind">{{ d.docKind }}</span>
-</header>
+  <nav class="crumbs">
+    <a routerLink="/projects">Проекты</a>
+    <span class="sep">/</span>
+    <a [routerLink]="['/projects', d.projectId]">проект</a>
+    <span class="sep">/</span>
+    <span class="crumb-current">{{ d.title }}</span>
+  </nav>
+  <header class="page-head">
+    <h1>{{ d.title }}</h1>
+    <span class="kind">{{ d.docKind }}</span>
+  </header>
 }
 
 @if (error()) {
-<div class="alert">{{ error() }}</div>
+  <div class="alert">{{ error() }}</div>
 }
 
 <div class="tabs">
@@ -24,406 +24,439 @@
     Хронология
   </button>
   @if (canViewAudit()) {
-  <button [class.active]="tab() === 'audit'" (click)="onTabChange('audit')">
-    Журнал
-  </button>
+    <button [class.active]="tab() === 'audit'" (click)="onTabChange('audit')">Журнал</button>
   }
 </div>
 
 @if (tab() === 'versions') {
-<div class="card">
-  <form class="upload-form" (ngSubmit)="upload()">
-    <div class="field">
-      <span class="field-label">Файл</span>
-      <div class="file-picker">
-        <input
-          #fileInput
-          id="fileInput"
-          type="file"
-          class="file-input-hidden"
-          (change)="onFile($event)"
-        />
-        <label for="fileInput" class="file-picker-button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <span>{{ file ? 'Заменить файл' : 'Выбрать файл' }}</span>
-        </label>
+  <div class="card">
+    <form class="upload-form" (ngSubmit)="upload()">
+      <div class="field">
+        <span class="field-label">Файл</span>
+        <div class="file-picker">
+          <input
+            #fileInput
+            id="fileInput"
+            type="file"
+            class="file-input-hidden"
+            (change)="onFile($event)"
+          />
+          <label for="fileInput" class="file-picker-button">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>{{ file ? 'Заменить файл' : 'Выбрать файл' }}</span>
+          </label>
 
-        @if (file) {
-        <div class="file-picker-name">
-          <span class="file-name">{{ file.name }}</span>
-          <span class="file-size">{{ humanSize(file.size) }}</span>
-          <button type="button" class="file-clear" (click)="clearFile()"
-                  aria-label="Убрать файл">✕</button>
+          @if (file) {
+            <div class="file-picker-name">
+              <span class="file-name">{{ file.name }}</span>
+              <span class="file-size">{{ humanSize(file.size) }}</span>
+              <button
+                type="button"
+                class="file-clear"
+                (click)="clearFile()"
+                aria-label="Убрать файл"
+              >
+                ✕
+              </button>
+            </div>
+          } @else {
+            <span class="file-picker-hint">Файл не выбран</span>
+          }
         </div>
-        } @else {
-        <span class="file-picker-hint">Файл не выбран</span>
-        }
       </div>
+
+      <label class="field">
+        <span class="field-label">Комментарий</span>
+        <input
+          name="comment"
+          [(ngModel)]="comment"
+          placeholder="Правки юриста, исправление опечатки…"
+        />
+      </label>
+
+      <button type="submit" [disabled]="!file">Загрузить версию</button>
+    </form>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Файл</th>
+            <th>Размер</th>
+            <th>Автор</th>
+            <th>Дата</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of versions(); track v.id) {
+            <tr>
+              <td>
+                <strong>v{{ v.versionNumber }}</strong>
+              </td>
+              <td>
+                {{ v.originalName }}
+                <div class="mime">{{ v.mimeType }}</div>
+              </td>
+              <td>{{ humanSize(v.sizeBytes) }}</td>
+              <td>{{ authorName(v.authorId) }}</td>
+              <td class="col-date">{{ v.createdAt | date: 'short' }}</td>
+              <td>
+                <div class="actions">
+                  <button class="ghost" (click)="openPreview(v)">Предпросмотр</button>
+                  <button class="ghost" (click)="download(v)">Скачать</button>
+                </div>
+              </td>
+            </tr>
+            @if (v.comment) {
+              <tr class="comment-row">
+                <td></td>
+                <td colspan="5">💬 {{ v.comment }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
     </div>
-
-    <label class="field">
-      <span class="field-label">Комментарий</span>
-      <input name="comment" [(ngModel)]="comment"
-             placeholder="Правки юриста, исправление опечатки…" />
-    </label>
-
-    <button type="submit" [disabled]="!file">Загрузить версию</button>
-  </form>
-
-  <div class="table-wrap">
-    <table class="table">
-      <thead>
-      <tr>
-        <th>#</th>
-        <th>Файл</th>
-        <th>Размер</th>
-        <th>Автор</th>
-        <th>Дата</th>
-        <th></th>
-      </tr>
-      </thead>
-      <tbody>
-      @for (v of versions(); track v.id) {
-      <tr>
-        <td><strong>v{{ v.versionNumber }}</strong></td>
-        <td>
-          {{ v.originalName }}
-          <div class="mime">{{ v.mimeType }}</div>
-        </td>
-        <td>{{ humanSize(v.sizeBytes) }}</td>
-        <td>{{ authorName(v.authorId) }}</td>
-        <td class="col-date">{{ v.createdAt | date:'short' }}</td>
-        <td>
-          <div class="actions">
-            <button class="ghost" (click)="openPreview(v)">Предпросмотр</button>
-            <button class="ghost" (click)="download(v)">Скачать</button>
-          </div>
-        </td>
-      </tr>
-      @if (v.comment) {
-      <tr class="comment-row">
-        <td></td>
-        <td colspan="5">💬 {{ v.comment }}</td>
-      </tr>
-      }
-      }
-      </tbody>
-    </table>
   </div>
-</div>
 }
 
 @if (tab() === 'timeline') {
-<div class="card timeline">
-  @if (timeline().length === 0) {
-  <div class="muted">Событий нет.</div>
-  } @else {
-  <ol>
-    @for (e of timeline(); track e.id) {
-    <li>
-      <div class="event-head">
-        <span class="badge" [attr.data-type]="e.type">{{ e.type }}</span>
-        <span class="time">{{ e.at | date:'medium' }}</span>
-      </div>
+  <div class="card timeline">
+    @if (timeline().length === 0) {
+      <div class="muted">Событий нет.</div>
+    } @else {
+      <ol>
+        @for (e of timeline(); track e.id) {
+          <li>
+            <div class="event-head">
+              <span class="badge" [attr.data-type]="e.type">{{ e.type }}</span>
+              <span class="time">{{ e.at | date: 'medium' }}</span>
+            </div>
 
-      <div class="actor">
-        <div class="actor-name">{{ authorName(e.actorId) }}</div>
-      </div>
+            <div class="actor">
+              <div class="actor-name">{{ authorName(e.actorId) }}</div>
+            </div>
 
-      @if (eventComment(e); as comment) {
-      <div class="event-comment">💬 {{ comment }}</div>
+            @if (eventComment(e); as comment) {
+              <div class="event-comment">💬 {{ comment }}</div>
+            }
+
+            @if (payloadWithoutComment(e); as rest) {
+              <pre>{{ rest | json }}</pre>
+            }
+
+            <div class="hash">
+              hash · <code>{{ e.eventHash }}</code>
+            </div>
+          </li>
+        }
+      </ol>
+      @if (nextCursor()) {
+        <button class="ghost" (click)="loadMoreTimeline()">Загрузить ещё</button>
       }
-
-      @if (payloadWithoutComment(e); as rest) {
-      <pre>{{ rest | json }}</pre>
-      }
-
-      <div class="hash">hash · <code>{{ e.eventHash }}</code></div>
-    </li>
     }
-  </ol>
-  @if (nextCursor()) {
-  <button class="ghost" (click)="loadMoreTimeline()">Загрузить ещё</button>
-  }
-  }
-</div>
+  </div>
 }
 
 @if (tab() === 'audit' && canViewAudit()) {
-<div class="card audit">
+  <div class="card audit">
+    @if (auditStats(); as s) {
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value">{{ s.totalViews }}</div>
+          <div class="stat-label">Просмотров</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">{{ s.totalPreviews }}</div>
+          <div class="stat-label">Предпросмотров</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">{{ s.totalDownloads }}</div>
+          <div class="stat-label">Скачиваний</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">{{ s.uniqueViewers }}</div>
+          <div class="stat-label">Уникальных</div>
+        </div>
+        <div class="stat stat-danger">
+          <div class="stat-value">{{ s.totalDenied }}</div>
+          <div class="stat-label">Отказов</div>
+        </div>
+      </div>
 
-  @if (auditStats(); as s) {
-  <div class="stats">
-    <div class="stat">
-      <div class="stat-value">{{ s.totalViews }}</div>
-      <div class="stat-label">Просмотров</div>
-    </div>
-    <div class="stat">
-      <div class="stat-value">{{ s.totalPreviews }}</div>
-      <div class="stat-label">Предпросмотров</div>
-    </div>
-    <div class="stat">
-      <div class="stat-value">{{ s.totalDownloads }}</div>
-      <div class="stat-label">Скачиваний</div>
-    </div>
-    <div class="stat">
-      <div class="stat-value">{{ s.uniqueViewers }}</div>
-      <div class="stat-label">Уникальных</div>
-    </div>
-    <div class="stat stat-danger">
-      <div class="stat-value">{{ s.totalDenied }}</div>
-      <div class="stat-label">Отказов</div>
-    </div>
-  </div>
-
-  @if (s.perVersion.length > 0) {
-  <div class="per-version">
-    <h3>По версиям</h3>
-    <table class="table">
-      <thead>
-      <tr>
-        <th>Версия</th>
-        <th>Просмотры</th>
-        <th>Предпросмотры</th>
-        <th>Скачивания</th>
-        <th>Последний</th>
-      </tr>
-      </thead>
-      <tbody>
-      @for (v of s.perVersion; track v.versionId) {
-      <tr>
-        <td>
-          @if (v.versionNumber == null) {
-          <span class="version-doc">Документ</span>
-          <div class="version-hint">без привязки к версии</div>
-          } @else {
-          <strong>v{{ v.versionNumber }}</strong>
-          }
-        </td>
-        <td>{{ v.views }}</td>
-        <td>{{ v.previews }}</td>
-        <td>{{ v.downloads }}</td>
-        <td class="col-date">{{ v.lastAccessAt | date:'short' }}</td>
-      </tr>
+      @if (s.perVersion.length > 0) {
+        <div class="per-version">
+          <h3>По версиям</h3>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Версия</th>
+                <th>Просмотры</th>
+                <th>Предпросмотры</th>
+                <th>Скачивания</th>
+                <th>Последний</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of s.perVersion; track v.versionId) {
+                <tr>
+                  <td>
+                    @if (v.versionNumber == null) {
+                      <span class="version-doc">Документ</span>
+                      <div class="version-hint">без привязки к версии</div>
+                    } @else {
+                      <strong>v{{ v.versionNumber }}</strong>
+                    }
+                  </td>
+                  <td>{{ v.views }}</td>
+                  <td>{{ v.previews }}</td>
+                  <td>{{ v.downloads }}</td>
+                  <td class="col-date">{{ v.lastAccessAt | date: 'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
-      </tbody>
-    </table>
-  </div>
-  }
-  }
-
-  <div class="filters">
-    <label class="field">
-      <span class="field-label">Действие</span>
-      <select [(ngModel)]="auditActionFilter" (ngModelChange)="applyAuditFilters()">
-        <option value="">Все</option>
-        <option value="VIEW">Просмотр</option>
-        <option value="PREVIEW">Предпросмотр</option>
-        <option value="DOWNLOAD">Скачивание</option>
-      </select>
-    </label>
-
-    <label class="field">
-      <span class="field-label">Версия</span>
-      <select [(ngModel)]="auditVersionFilter" (ngModelChange)="applyAuditFilters()">
-        <option value="">Все</option>
-        <option [value]="VERSION_NONE">Без версии</option>
-        @for (v of versions(); track v.id) {
-        <option [value]="v.id">v{{ v.versionNumber }}</option>
-        }
-      </select>
-    </label>
-
-    <label class="toggle">
-      <input type="checkbox"
-             [(ngModel)]="auditDeniedOnly"
-             (ngModelChange)="applyAuditFilters()" />
-      <span>Только отказы</span>
-    </label>
-
-    @if (auditActionFilter || auditVersionFilter || auditDeniedOnly) {
-    <button class="btn btn-ghost" (click)="clearAuditFilters()">Сбросить</button>
     }
-  </div>
 
-  @if (auditLoading() && auditEntries().length === 0) {
-  <div class="muted">Загрузка…</div>
-  } @else if (auditEntries().length === 0) {
-  <div class="muted">Записей нет.</div>
-  } @else {
-  <div class="table-wrap">
-    <table class="table">
-      <thead>
-      <tr>
-        <th>Время</th>
-        <th>Пользователь</th>
-        <th>Действие</th>
-        <th>Версия</th>
-        <th>Устройство</th>
-        <th>IP</th>
-      </tr>
-      </thead>
-      <tbody>
-      @for (e of auditEntries(); track e.id) {
-      <tr [class.denied]="isDenied(e)">
-        <td class="col-date">{{ e.at | date:'medium' }}</td>
-        <td>
-          @if (e.accountName) {
-          <div class="user-name">{{ e.accountName }}</div>
-          @if (e.accountEmail) {
-          <div class="user-email">{{ e.accountEmail }}</div>
+    <div class="filters">
+      <label class="field">
+        <span class="field-label">Действие</span>
+        <select [(ngModel)]="auditActionFilter" (ngModelChange)="applyAuditFilters()">
+          <option value="">Все</option>
+          <option value="VIEW">Просмотр</option>
+          <option value="PREVIEW">Предпросмотр</option>
+          <option value="DOWNLOAD">Скачивание</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Версия</span>
+        <select [(ngModel)]="auditVersionFilter" (ngModelChange)="applyAuditFilters()">
+          <option value="">Все</option>
+          <option [value]="VERSION_NONE">Без версии</option>
+          @for (v of versions(); track v.id) {
+            <option [value]="v.id">v{{ v.versionNumber }}</option>
           }
-          } @else {
-          <div class="user-anon">аноним</div>
-          }
-        </td>
-        <td>
-                <span class="action-badge" [attr.data-action]="e.action">
-                  {{ actionLabel(e.action) }}
-                </span>
-          @if (isDenied(e) && e.deniedReason) {
-          <div class="denied-reason">
-            {{ deniedReasonLabel(e.deniedReason) }}
-          </div>
-          }
-        </td>
-        <td>
-          @if (e.versionNumber != null) {
-          <strong>v{{ e.versionNumber }}</strong>
-          } @else if (e.attemptedVersionNumber != null) {
-          <span class="muted-dash">v{{ e.attemptedVersionNumber }}</span>
-          } @else {
-          <span class="muted-dash">—</span>
-          }
-        </td>
-        <td>
-          <span class="device-icon">{{ deviceIcon(e.deviceType) }}</span>
-          <span class="client">{{ clientLabel(e) }}</span>
-        </td>
-        <td class="col-ip">{{ e.ipAddress || '—' }}</td>
-      </tr>
+        </select>
+      </label>
+
+      <label class="toggle">
+        <input
+          type="checkbox"
+          [(ngModel)]="auditDeniedOnly"
+          (ngModelChange)="applyAuditFilters()"
+        />
+        <span>Только отказы</span>
+      </label>
+
+      @if (auditActionFilter || auditVersionFilter || auditDeniedOnly) {
+        <button class="btn btn-ghost" (click)="clearAuditFilters()">Сбросить</button>
       }
-      </tbody>
-    </table>
-  </div>
+    </div>
 
-  <!-- ============================================================
+    @if (auditLoading() && auditEntries().length === 0) {
+      <div class="muted">Загрузка…</div>
+    } @else if (auditEntries().length === 0) {
+      <div class="muted">Записей нет.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Время</th>
+              <th>Пользователь</th>
+              <th>Действие</th>
+              <th>Версия</th>
+              <th>Устройство</th>
+              <th>IP</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of auditEntries(); track e.id) {
+              <tr [class.denied]="isDenied(e)">
+                <td class="col-date">{{ e.at | date: 'medium' }}</td>
+                <td>
+                  @if (e.accountName) {
+                    <div class="user-name">{{ e.accountName }}</div>
+                    @if (e.accountEmail) {
+                      <div class="user-email">{{ e.accountEmail }}</div>
+                    }
+                  } @else {
+                    <div class="user-anon">аноним</div>
+                  }
+                </td>
+                <td>
+                  <span class="action-badge" [attr.data-action]="e.action">
+                    {{ actionLabel(e.action) }}
+                  </span>
+                  @if (isDenied(e) && e.deniedReason) {
+                    <div class="denied-reason">
+                      {{ deniedReasonLabel(e.deniedReason) }}
+                    </div>
+                  }
+                </td>
+                <td>
+                  @if (e.versionNumber != null) {
+                    <strong>v{{ e.versionNumber }}</strong>
+                  } @else if (e.attemptedVersionNumber != null) {
+                    <span class="muted-dash">v{{ e.attemptedVersionNumber }}</span>
+                  } @else {
+                    <span class="muted-dash">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="device-icon">{{ deviceIcon(e.deviceType) }}</span>
+                  <span class="client">{{ clientLabel(e) }}</span>
+                </td>
+                <td class="col-ip">{{ e.ipAddress || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============================================================
        Пагинация
        ============================================================ -->
-  <div class="pagination">
-    <div class="pagination-info">
-      Страница <strong>{{ auditPage() }}</strong> из <strong>{{ auditTotalPages() || 1 }}</strong>
-      · всего <strong>{{ auditTotalElements() }}</strong> записей
-    </div>
+      <div class="pagination">
+        <div class="pagination-info">
+          Страница <strong>{{ auditPage() }}</strong> из
+          <strong>{{ auditTotalPages() || 1 }}</strong> · всего
+          <strong>{{ auditTotalElements() }}</strong> записей
+        </div>
 
-    <div class="pagination-controls">
-      <button class="page-btn" (click)="firstPage()"
-              [disabled]="auditPage() === 1" aria-label="Первая">«</button>
-      <button class="page-btn" (click)="prevPage()"
-              [disabled]="auditPage() === 1" aria-label="Назад">‹</button>
+        <div class="pagination-controls">
+          <button
+            class="page-btn"
+            (click)="firstPage()"
+            [disabled]="auditPage() === 1"
+            aria-label="Первая"
+          >
+            «
+          </button>
+          <button
+            class="page-btn"
+            (click)="prevPage()"
+            [disabled]="auditPage() === 1"
+            aria-label="Назад"
+          >
+            ‹
+          </button>
 
-      @for (p of visiblePages(); track p) {
-      @if (p === '...') {
-      <span class="page-gap">…</span>
-      } @else {
-      <button class="page-btn"
-              [class.active]="p === auditPage()"
-              (click)="goToPage(p)">{{ p }}</button>
-      }
-      }
+          @for (p of visiblePages(); track p) {
+            @if (p === '...') {
+              <span class="page-gap">…</span>
+            } @else {
+              <button class="page-btn" [class.active]="p === auditPage()" (click)="goToPage(p)">
+                {{ p }}
+              </button>
+            }
+          }
 
-      <button class="page-btn" (click)="nextPage()"
-              [disabled]="auditPage() === auditTotalPages()" aria-label="Вперёд">›</button>
-      <button class="page-btn" (click)="lastPage()"
-              [disabled]="auditPage() === auditTotalPages()" aria-label="Последняя">»</button>
-    </div>
+          <button
+            class="page-btn"
+            (click)="nextPage()"
+            [disabled]="auditPage() === auditTotalPages()"
+            aria-label="Вперёд"
+          >
+            ›
+          </button>
+          <button
+            class="page-btn"
+            (click)="lastPage()"
+            [disabled]="auditPage() === auditTotalPages()"
+            aria-label="Последняя"
+          >
+            »
+          </button>
+        </div>
 
-    <label class="page-size">
-      <span>На странице:</span>
-      <select [ngModel]="auditPageSize()"
-              (ngModelChange)="changePageSize($event)">
-        @for (s of pageSizes; track s) {
-        <option [ngValue]="s">{{ s }}</option>
-        }
-      </select>
-    </label>
+        <label class="page-size">
+          <span>На странице:</span>
+          <select [ngModel]="auditPageSize()" (ngModelChange)="changePageSize($event)">
+            @for (s of pageSizes; track s) {
+              <option [ngValue]="s">{{ s }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
   </div>
-  }
-</div>
 }
 
 <!-- ============================================================
      Модальное окно предпросмотра
      ============================================================ -->
 @if (previewOpen()) {
-<div class="modal-backdrop" (click)="closePreview()">
-  <div class="modal" (click)="stopPropagation($event)">
-
-    <header class="modal-head">
-      <div class="modal-title-block">
-        <div class="modal-title">{{ previewVersion()?.originalName }}</div>
-        <div class="modal-subtitle">
-          v{{ previewVersion()?.versionNumber }}
-          · {{ previewVersion()?.mimeType }}
-          · {{ humanSize(previewVersion()?.sizeBytes ?? 0) }}
+  <div class="modal-backdrop" (click)="closePreview()">
+    <div class="modal" (click)="stopPropagation($event)">
+      <header class="modal-head">
+        <div class="modal-title-block">
+          <div class="modal-title">{{ previewVersion()?.originalName }}</div>
+          <div class="modal-subtitle">
+            v{{ previewVersion()?.versionNumber }} · {{ previewVersion()?.mimeType }} ·
+            {{ humanSize(previewVersion()?.sizeBytes ?? 0) }}
+          </div>
         </div>
-      </div>
-      <button class="modal-close" (click)="closePreview()" aria-label="Закрыть">✕</button>
-    </header>
+        <button class="modal-close" (click)="closePreview()" aria-label="Закрыть">✕</button>
+      </header>
 
-    <div class="modal-body">
-      @if (previewLoading()) {
-      <div class="preview-status">Загрузка…</div>
-      } @else if (previewError()) {
-      <div class="alert">{{ previewError() }}</div>
-      } @else {
-      @switch (previewMode()) {
-      @case ('text') {
-      <pre class="preview-text">{{ previewText() }}</pre>
-      }
-      @case ('image') {
-      <img class="preview-image"
-           [src]="previewBlobUrl()!"
-           [alt]="previewVersion()?.originalName" />
-      }
-      @case ('pdf') {
-      <iframe class="preview-pdf"
-              [src]="previewBlobUrl()!"
-              title="PDF preview"></iframe>
-      }
-      @case ('video') {
-      <video class="preview-video"
-             [src]="previewBlobUrl()!"
-             controls></video>
-      }
-      @case ('audio') {
-      <audio class="preview-audio"
-             [src]="previewBlobUrl()!"
-             controls></audio>
-      }
-      @default {
-      <div class="preview-unknown">
-        <div class="preview-unknown-icon">📦</div>
-        <p>Предпросмотр для этого формата недоступен.</p>
-        <button class="ghost" (click)="download(previewVersion()!)">
-          Скачать файл
-        </button>
+      <div class="modal-body">
+        @if (previewLoading()) {
+          <div class="preview-status">Загрузка…</div>
+        } @else if (previewError()) {
+          <div class="alert">{{ previewError() }}</div>
+        } @else {
+          @switch (previewMode()) {
+            @case ('text') {
+              <pre class="preview-text">{{ previewText() }}</pre>
+            }
+            @case ('image') {
+              <img
+                class="preview-image"
+                [src]="previewBlobUrl()!"
+                [alt]="$safeNavigationMigration(previewVersion()?.originalName)"
+              />
+            }
+            @case ('pdf') {
+              <iframe class="preview-pdf" [src]="previewBlobUrl()!" title="PDF preview"></iframe>
+            }
+            @case ('video') {
+              <video class="preview-video" [src]="previewBlobUrl()!" controls></video>
+            }
+            @case ('audio') {
+              <audio class="preview-audio" [src]="previewBlobUrl()!" controls></audio>
+            }
+            @default {
+              <div class="preview-unknown">
+                <div class="preview-unknown-icon">📦</div>
+                <p>Предпросмотр для этого формата недоступен.</p>
+                <button class="ghost" (click)="download(previewVersion()!)">Скачать файл</button>
+              </div>
+            }
+          }
+        }
       </div>
-      }
-      }
-      }
+
+      <footer class="modal-foot">
+        <button class="ghost" (click)="download(previewVersion()!)">Скачать</button>
+        <button class="primary" (click)="closePreview()">Закрыть</button>
+      </footer>
     </div>
-
-    <footer class="modal-foot">
-      <button class="ghost" (click)="download(previewVersion()!)">Скачать</button>
-      <button class="primary" (click)="closePreview()">Закрыть</button>
-    </footer>
-
   </div>
-</div>
 }

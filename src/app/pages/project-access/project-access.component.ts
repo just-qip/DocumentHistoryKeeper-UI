@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +25,7 @@ const MIN_QUERY_LENGTH = 2;
   standalone: true,
   imports: [RouterLink, DatePipe, FormsModule],
   templateUrl: './project-access.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './project-access.component.css',
 })
 export class ProjectAccessComponent {
