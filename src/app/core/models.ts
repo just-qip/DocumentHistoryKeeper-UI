@@ -1,5 +1,7 @@
 export type SystemRole = 'USER' | 'ADMIN';
 export type ProjectRole = 'VIEWER' | 'EDITOR' | 'OWNER';
+export type AccessAction = 'VIEW' | 'PREVIEW' | 'DOWNLOAD';
+export type DeniedReason = 'NO_SESSION' | 'INVALID_SESSION' | 'NO_ACCESS' | 'NOT_FOUND';
 
 export interface Account {
   id: string;
@@ -7,6 +9,7 @@ export interface Account {
   displayName: string;
   status: string;
   systemRole: SystemRole;
+  avatarUpdatedAt: string | null;
   createdAt: string;
 }
 
@@ -17,6 +20,7 @@ export interface Project {
   createdAt: string;
   createdBy: string;
   archivedAt: string | null;
+  myRole: string | null;
 }
 
 export interface Document {
@@ -68,7 +72,66 @@ export interface ProjectAccess {
   id: string;
   projectId: string;
   accountId: string;
+  accountName: string;
+  accountEmail: string;
+  accountAvatarUrl: string | null;
   role: ProjectRole;
   grantedAt: string;
   grantedBy: string | null;
+}
+
+export interface AccessLogEntry {
+  id: number;
+  at: string;
+  action: AccessAction;
+  versionId: string | null;
+  versionNumber: number | null;
+  attemptedVersionNumber: number | null;
+  accountId: string | null;
+  accountName: string | null;
+  accountEmail: string | null;
+  ipAddress: string | null;
+  deviceType: string | null;
+  osName: string | null;
+  browserName: string | null;
+  userAgent: string | null;
+  deniedReason: DeniedReason | null;
+}
+
+export interface AccessLogPage {
+  documentId: string;
+  entries: AccessLogEntry[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface PerVersionStat {
+  versionId: string | null;
+  versionNumber: number | null;
+  views: number;
+  previews: number;
+  downloads: number;
+  lastAccessAt: string | null;
+}
+
+export interface PerUserStat {
+  accountId: string;
+  accountName: string;
+  views: number;
+  previews: number;
+  downloads: number;
+  lastAccessAt: string | null;
+}
+
+export interface AccessLogStats {
+  documentId: string;
+  totalViews: number;
+  totalPreviews: number;
+  totalDownloads: number;
+  totalDenied: number;
+  uniqueViewers: number;
+  perVersion: PerVersionStat[];
+  perUser: PerUserStat[];
 }
