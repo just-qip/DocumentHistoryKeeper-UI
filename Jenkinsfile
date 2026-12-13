@@ -80,7 +80,7 @@ pipeline {
 
                     sh """
                         test -d '${env.DEPLOY_DIR}'
-                        rsync -a --delay-updates '${sourceDir}/' '${env.DEPLOY_DIR}/'
+                        cp -a '${sourceDir}/.' '${env.DEPLOY_DIR}/'
                     """
                 }
             }
