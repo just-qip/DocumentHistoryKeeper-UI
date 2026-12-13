@@ -39,23 +39,48 @@ pipeline {
             }
         }
 
+        stage('Clean old files') {
+            steps {
+                script {
+                    // Убеждаемся, что каталог существует и это не пустая строка /
+                    // защита от 'rm -rf /' при случайно пустой переменной
+                    if (!env.DEPLOY_DIR?.trim()) {
+                        error('DEPLOY_DIR пустой — прерываю, чтобы случайно не удалить не то')
+                    }
+                    sh """
+                        test -d '${env.DEPLOY_DIR}'
+                        find '${env.DEPLOY_DIR}' -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                        echo 'Cleaned: ${env.DEPLOY_DIR}'
+                        ls -la '${env.DEPLOY_DIR}'
+                    """
+                }
+            }
+        }
+
         stage('Deploy to /var/www') {
             steps {
                 script {
-                    // Angular 17+ кладёт index.html в dist/<project>/browser,
-                    // старые версии — прямо в dist. Определяем автоматически.
+                    // Ищем каталог с index.html.
+                    // Порядок: dist/browser (новый builder с --output-path=dist),
+                    //          dist/*/browser (старый с дефолтным outputPath),
+                    //          dist (совсем старые версии Angular)
                     def sourceDir = sh(
                         returnStdout: true,
-                        script: "ls -d ${env.BUILD_OUTPUT}/*/browser 2>/dev/null | head -1 | tr -d '\\n'"
+                        script: """
+                            for d in ${env.BUILD_OUTPUT}/browser ${env.BUILD_OUTPUT}/*/browser ${env.BUILD_OUTPUT}; do
+                                if [ -f "\$d/index.html" ]; then echo "\$d"; exit 0; fi
+                            done
+                        """.stripIndent()
                     ).trim()
+
                     if (!sourceDir) {
-                        sourceDir = env.BUILD_OUTPUT
+                        error("index.html не найден в ${env.BUILD_OUTPUT}/ — проверь outputPath и структуру сборки")
                     }
                     echo "Deploying from: ${sourceDir} -> ${env.DEPLOY_DIR}"
 
                     sh """
                         test -d '${env.DEPLOY_DIR}'
-                        rsync -a --delete --delay-updates '${sourceDir}/' '${env.DEPLOY_DIR}/'
+                        rsync -a --delay-updates '${sourceDir}/' '${env.DEPLOY_DIR}/'
                     """
                 }
             }
