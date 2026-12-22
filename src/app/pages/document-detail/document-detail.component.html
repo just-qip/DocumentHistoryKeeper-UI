@@ -434,7 +434,7 @@
               />
             }
             @case ('pdf') {
-              <iframe class="preview-pdf" [src]="previewBlobUrl()!" title="PDF preview"></iframe>
+            <iframe class="preview-pdf" [src]="previewSafeUrl()!" title="PDF preview"></iframe>
             }
             @case ('video') {
               <video class="preview-video" [src]="previewBlobUrl()!" controls></video>

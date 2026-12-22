@@ -10,6 +10,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -49,6 +50,7 @@ export class DocumentDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly title = inject(AppTitleService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly documentId = this.route.snapshot.paramMap.get('documentId')!;
   readonly document = signal<Document | null>(null);
@@ -89,6 +91,12 @@ export class DocumentDetailComponent {
   readonly previewVersion = signal<VersionMeta | null>(null);
   readonly previewMode = signal<PreviewMode>('unknown');
   readonly previewBlobUrl = signal<string | null>(null);
+  /**
+   * Тот же blob-URL, но пропущенный через {@code bypassSecurityTrustResourceUrl}.
+   * Нужен для {@code iframe[src]}: Angular трактует его как RESOURCE_URL и
+   * иначе подставит {@code unsafe:blob:...} или бросит NG0904.
+   */
+  readonly previewSafeUrl = signal<SafeResourceUrl | null>(null);
   readonly previewText = signal<string | null>(null);
   readonly previewLoading = signal(false);
   readonly previewError = signal<string | null>(null);
@@ -240,10 +248,6 @@ export class DocumentDetailComponent {
     this.reloadAudit(1);
   }
 
-  /**
-   * Список номеров страниц вокруг текущей для рендера кнопок.
-   * Возвращает до 7 номеров: 1, …, n-1, n, n+1, …, last.
-   */
   visiblePages(): (number | '...')[] {
     const total = this.auditTotalPages();
     if (total <= 1) return [];
@@ -344,7 +348,11 @@ export class DocumentDetailComponent {
         const text = await blob.text();
         this.previewText.set(text);
       } else if (this.previewMode() !== 'unknown') {
-        this.previewBlobUrl.set(URL.createObjectURL(blob));
+        const url = URL.createObjectURL(blob);
+        this.previewBlobUrl.set(url);
+        // iframe[src] — RESOURCE_URL: нужен SafeResourceUrl,
+        // иначе Angular подставит unsafe:blob:... или бросит NG0904.
+        this.previewSafeUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
       }
     } catch (err: unknown) {
       const msg =
@@ -386,6 +394,7 @@ export class DocumentDetailComponent {
       URL.revokeObjectURL(url);
       this.previewBlobUrl.set(null);
     }
+    this.previewSafeUrl.set(null);
   }
 
   /* ---------- Хелперы ---------- */
